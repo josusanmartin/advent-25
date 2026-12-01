@@ -1,173 +1,156 @@
-# Advent of Code 25 in <1ms (Rust)
+# Advent of Code 2025 in Rust
 
-Highly optimized Advent of Code 2025 solutions with a performance-first runner.
-With this optimization pass, we've managed to solve all implemented days (1-12) in under 1ms:
-a 0.805ms median solver time in release mode (parallel).
+Solving all 12 days in parallel took a median of **0.805 ms** on an Apple M3 Max.
+A full run of the release binary averaged **3.5 ms**, including startup, printing the
+answers, and saving them to disk.
 
-This repository is an experiment and a learning project: everything here is written in Rust as a way
-to learn the language. I did not have prior Rust experience and built these solutions with help from
-Claude Code and Codex.
+I started this project to learn Rust. These were my first Rust solutions, written with help
+from Claude Code and Codex. The runner covers both parts of Days 1–11 and the single puzzle
+on Day 12. [2025 puzzle calendar](https://adventofcode.com/2025) · [Rust solutions](src/)
 
-## Performance
+## Quick start
 
-### Solver time (what we optimize for)
+With Rust and Cargo installed, clone the repository and run all 12 days with the bundled inputs.
+[Install Rust](https://rustup.rs/)
 
-These times measure pure solver execution, excluding process startup overhead.
-Measured by calling solver functions directly in a loop within an already-running process.
-
-The original solver table is intentionally retained below so the improvement made by the
-**Codex GPT 5.6 Sol** optimization pass remains visible. The original per-day snapshot was measured
-on an M3 Pro and the optimized snapshot on an M3 Max, so the separate same-machine comparison in
-the next section is the controlled before/after measurement.
-
-#### Original solver snapshot
-
-| Day | Mean | Median | Min | Max |
-|-----|------|--------|-----|-----|
-| 1 | 35µs | 33µs | 32µs | 80µs |
-| 2 | 12µs | 12µs | 9µs | 47µs |
-| 3 | 126µs | 124µs | 108µs | 200µs |
-| 4 | 300µs | 289µs | 253µs | 561µs |
-| 5 | 31µs | 30µs | 27µs | 62µs |
-| 6 | 85µs | 82µs | 68µs | 200µs |
-| 7 | 38µs | 37µs | 33µs | 86µs |
-| 8 | 1.74ms | 1.68ms | 1.60ms | 4.14ms |
-| 9 | 905µs | 941µs | 588µs | 2.16ms |
-| 10 | 1.48ms | 1.44ms | 1.34ms | 2.71ms |
-| 11 | 184µs | 177µs | 157µs | 381µs |
-| 12 | 238µs | 228µs | 191µs | 593µs |
-| **Total** | **5.17ms** | **5.07ms** | **4.41ms** | **11.22ms** |
-
-Original wall-clock time (solver only):
-
-| Mode | Mean | Median | Min | Max |
-|------|------|--------|-----|-----|
-| **Parallel** | 1.87ms | 1.86ms | 1.72ms | 2.18ms |
-| **Sequential** | 5.18ms | 5.04ms | 4.64ms | 9.37ms |
-
-*Original 100-iteration snapshot on an Apple M3 Pro.*
-
-#### Codex GPT 5.6 Sol optimized solver snapshot
-
-| Day | Mean | Median | Min | Max |
-|-----|------|--------|-----|-----|
-| 1 | 19µs | 18µs | 16µs | 114µs |
-| 2 | 11µs | 9µs | 7µs | 73µs |
-| 3 | 128µs | 124µs | 106µs | 294µs |
-| 4 | 291µs | 278µs | 228µs | 540µs |
-| 5 | 33µs | 31µs | 29µs | 85µs |
-| 6 | 94µs | 90µs | 74µs | 172µs |
-| 7 | 40µs | 38µs | 33µs | 90µs |
-| 8 | 763µs | 727µs | 689µs | 1.48ms |
-| 9 | 576µs | 527µs | 492µs | 1.13ms |
-| 10 | 307µs | 292µs | 220µs | 573µs |
-| 11 | 68µs | 63µs | 57µs | 117µs |
-| 12 | 124µs | 119µs | 109µs | 252µs |
-| **Total** | **2.46ms** | **2.33ms** | **2.07ms** | **5.13ms** |
-
-Optimized wall-clock time (solver only):
-
-| Mode | Mean | Median | Min | Max |
-|------|------|--------|-----|-----|
-| **Parallel** | 811µs | 805µs | 742µs | 1.08ms |
-| **Sequential** | 2.46ms | 2.34ms | 2.18ms | 4.25ms |
-
-*Apple M3 Max, via `cargo run --release --bin benchmark`. Each value is the median of the
-corresponding statistic from seven independent 100-iteration benchmark processes.*
-
-### Codex optimization pass
-
-This improvement was made by optimizing with **Codex GPT 5.6 Sol** at **Max effort**. The clean,
-same-machine comparison below reports the median wall-clock time across seven independent runs of
-the 100-iteration benchmark before and after optimization:
-
-| Mode | Before optimization | Codex-optimized | Reduction |
-|------|--------------------:|----------------:|----------:|
-| **Parallel** | 1.91ms | 0.805ms | 57.9% |
-| **Sequential** | 5.10ms | 2.34ms | 54.1% |
-
-*All seven final parallel run medians were below 1ms, ranging from 0.796ms to 0.996ms. Exact puzzle
-answers and all release tests were unchanged.*
-
-The table shows per-day times measured sequentially. In parallel mode, days run concurrently on
-multiple cores, so the wall-clock time (~0.81ms) is much less than the sum of individual day times
-(~2.33ms). Days 8 and 10 also use rayon internally; Day 8 runs its exact MST and top-k edge searches
-concurrently.
-
-### End-to-end time (what you experience)
-
-When running the binary directly, there's additional overhead from process startup, runtime
-initialization, and output. [Hyperfine](https://github.com/sharkdp/hyperfine) measures this:
-
-```text
-$ hyperfine --warmup 10 --runs 100 -N \
-    './target/release/advent-25 all' \
-    './target/release/advent-25 all seq'
-Parallel:    3.5 ms ± 0.3 ms
-Sequential:  5.2 ms ± 0.2 ms
+```sh
+git clone https://github.com/josusanmartin/advent-25.git
+cd advent-25
+cargo run --release -- all
 ```
 
-**Time breakdown:**
+The runner prints answers to stdout and timings to stderr. An all-days run also writes
+the answers in day order to `output/answers.txt`.
 
-| Component | Time |
-|-----------|------|
-| Solver execution (parallel median) | ~0.81ms |
-| Startup, rayon initialization, formatting, file I/O, and measurement | ~2.7ms |
-| **Total (hyperfine mean)** | **~3.5ms** |
+```sh
+cargo run --release -- 8                         # Both parts of Day 8
+cargo run --release -- 8 2                       # Day 8, part 2 only
+cargo run --release -- all seq                   # Run one day at a time
+ADVENT_HIDE_TIMING=1 cargo run --release -- all  # Hide solver timings
+cargo test --release
+```
 
-So the "<1ms" claim refers to solver time. The measured end-to-end parallel execution is ~3.5ms
-when process startup and output are included.
+To use your own input, replace the matching file (for example, `inputs/08.txt`) and rerun
+the Cargo command. All 12 solvers use inputs embedded at compile time. [Input files](inputs/)
 
-### Running benchmarks
+## Where the speedup came from
 
-```bash
-# Rust benchmark - measures solver time only (recommended for optimization)
+The optimization pass used Codex GPT 5.6 Sol at Max effort. On the same M3 Max, the parallel
+solver time fell by **57.9%**. Both revisions ran in seven independent benchmark processes,
+each measuring 100 iterations per mode. The table reports the median of the seven run medians.
+
+| Execution across days | Before | After | Time reduction |
+| --- | ---: | ---: | ---: |
+| Parallel (default) | 1.91 ms | 0.805 ms | 57.9% |
+| Sequential (`all seq`) | 5.10 ms | 2.34 ms | 54.1% |
+
+The seven optimized parallel medians ranged from 0.796 to 0.996 ms. The release tests passed
+and the bundled inputs produced the same answers. [Benchmark logs](work/raw_logs/) · [Verification record](work/candidates/cand_0023.result.json)
+
+With `all seq`, the runner starts one day at a time. Day 8 and Day 10 can still use Rayon
+within a day.
+
+- Day 8 needs the 1,000 closest pairs of junction boxes for part 1 and the final connection
+  for part 2. It selects the closest pairs while a separate task builds a minimum spanning
+  tree to find that final connection. [Day 8 solver](src/day08.rs)
+- Day 10 solves machines in parallel. For the joltage puzzle, it uses the counters' bounds
+  to narrow the range of button-press counts it has to try. [Day 10 solver](src/day10.rs)
+
+## Reproduce the measurements
+
+For solver time, run the in-process benchmark. It uses the embedded inputs, measures each
+day during the sequential pass, and reports elapsed time for the whole set in both modes.
+To repeat the headline measurement, run this command seven times and take the median of the
+seven values in the **Parallel** row, **Median** column under **WALL-CLOCK TIMES**. [Benchmark source](src/bin/benchmark.rs)
+
+```sh
 cargo run --release --bin benchmark
+```
 
-# Hyperfine - measures end-to-end time including process startup
-hyperfine --warmup 10 -N './target/release/advent-25 all'
+For end-to-end time, build the CLI and time the executable with Hyperfine. Each sample includes
+process startup, Rayon initialization, printing, and writing `output/answers.txt`. The recorded
+means were 3.5 ± 0.3 ms in parallel and 5.2 ± 0.2 ms with `all seq` (mean ± standard deviation).
+Local timings vary with hardware and system load. [Hyperfine](https://github.com/sharkdp/hyperfine)
 
-# Compare parallel vs sequential with hyperfine
-hyperfine --warmup 10 -N \
+```sh
+cargo build --release --bin advent-25
+hyperfine --warmup 10 --runs 100 -N \
   './target/release/advent-25 all' \
   './target/release/advent-25 all seq'
 ```
 
-### Disclaimer
+### Detailed solver timings
 
-These timings may be inaccurate due to the inherent difficulties of microbenchmarking and my lack
-of experience with Rust profiling. Using [samply](https://github.com/mstange/samply) for more
-rigorous profiling is on my to-do list.
+The two snapshots below used different machines. The comparison above uses the M3 Max
+for both revisions. Within each benchmark process, the last per-day row sums the statistics
+for individual days. The wall-clock table uses the elapsed time of each full 12-day run.
 
-## Highlights
-- Sub-1ms parallel solver median for days 1-12 in release builds (hardware dependent).
-- Embedded puzzle inputs for consistent benchmarking and repeatable runs.
-- Parallel execution enabled by default via rayon, including internal parallelism in days 8 and 10.
-- Optimization details and profiling notes in `OPTIMIZATIONS.md`.
+<details>
+<summary>Optimized snapshot · Apple M3 Max</summary>
 
-## Quick start
-```bash
-cargo run --release -- all
-cargo run --release -- all seq
-cargo run --release -- 8
-cargo run --release -- 8 2
-ADVENT_HIDE_TIMING=1 cargo run --release -- all
-```
+Each cell is the median of that statistic across seven 100-iteration benchmark processes.
 
-## Inputs
-`inputs/*.txt` are compiled in via `include_str!` for days 1-12. Update those files
-to rerun with different inputs. For other days, input is read from stdin.
+| Day | Mean | Median | Min | Max |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 19 µs | 18 µs | 16 µs | 114 µs |
+| 2 | 11 µs | 9 µs | 7 µs | 73 µs |
+| 3 | 128 µs | 124 µs | 106 µs | 294 µs |
+| 4 | 291 µs | 278 µs | 228 µs | 540 µs |
+| 5 | 33 µs | 31 µs | 29 µs | 85 µs |
+| 6 | 94 µs | 90 µs | 74 µs | 172 µs |
+| 7 | 40 µs | 38 µs | 33 µs | 90 µs |
+| 8 | 763 µs | 727 µs | 689 µs | 1.48 ms |
+| 9 | 576 µs | 527 µs | 492 µs | 1.13 ms |
+| 10 | 307 µs | 292 µs | 220 µs | 573 µs |
+| 11 | 68 µs | 63 µs | 57 µs | 117 µs |
+| 12 | 124 µs | 119 µs | 109 µs | 252 µs |
+| **Sum of per-day statistics** | **2.46 ms** | **2.33 ms** | **2.07 ms** | **5.13 ms** |
 
-## Profiling with pprof
+Wall-clock time across all 12 days
 
-Set `PPROF=1` when running day 2 to generate `day2_flame.svg` and `day2_top.txt`.
-Use `PPROF_LOOPS` to increase the number of iterations for more stable samples.
+| Mode | Mean | Median | Min | Max |
+| --- | ---: | ---: | ---: | ---: |
+| **Parallel** | 811 µs | 805 µs | 742 µs | 1.08 ms |
+| **Sequential** | 2.46 ms | 2.34 ms | 2.18 ms | 4.25 ms |
 
-```bash
+</details>
+
+<details>
+<summary>Original snapshot · Apple M3 Pro</summary>
+
+One 100-iteration benchmark process.
+
+| Day | Mean | Median | Min | Max |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 35 µs | 33 µs | 32 µs | 80 µs |
+| 2 | 12 µs | 12 µs | 9 µs | 47 µs |
+| 3 | 126 µs | 124 µs | 108 µs | 200 µs |
+| 4 | 300 µs | 289 µs | 253 µs | 561 µs |
+| 5 | 31 µs | 30 µs | 27 µs | 62 µs |
+| 6 | 85 µs | 82 µs | 68 µs | 200 µs |
+| 7 | 38 µs | 37 µs | 33 µs | 86 µs |
+| 8 | 1.74 ms | 1.68 ms | 1.60 ms | 4.14 ms |
+| 9 | 905 µs | 941 µs | 588 µs | 2.16 ms |
+| 10 | 1.48 ms | 1.44 ms | 1.34 ms | 2.71 ms |
+| 11 | 184 µs | 177 µs | 157 µs | 381 µs |
+| 12 | 238 µs | 228 µs | 191 µs | 593 µs |
+| **Sum of per-day statistics** | **5.17 ms** | **5.07 ms** | **4.41 ms** | **11.22 ms** |
+
+Wall-clock time across all 12 days
+
+| Mode | Mean | Median | Min | Max |
+| --- | ---: | ---: | ---: | ---: |
+| **Parallel** | 1.87 ms | 1.86 ms | 1.72 ms | 2.18 ms |
+| **Sequential** | 5.18 ms | 5.04 ms | 4.64 ms | 9.37 ms |
+
+</details>
+
+## Profile Day 2
+
+To collect more samples, repeat the Day 2 solver in one process. The profiler writes
+`day2_flame.svg` (flame graph) and `day2_top.txt` (inclusive and leaf sample counts)
+in the working directory.
+
+```sh
 PPROF=1 PPROF_LOOPS=1000 cargo run --release -- 2
 ```
-
-## Project layout
-- `src/dayXX.rs`: per-day solutions (day 12 is part 1 only).
-- `src/main.rs`: CLI runner and timing.
-- `output/answers.txt`: generated when running `all`.
